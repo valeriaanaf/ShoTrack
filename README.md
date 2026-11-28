@@ -1,4 +1,4 @@
-# POS Coffee Shop
+# Shot Track - POS Coffee Shop
 
 Aplikasi Point of Sale coffee shop. Backend: Laravel + PostgreSQL. Aplikasi kasir: Flutter.
 
