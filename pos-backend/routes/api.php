@@ -7,6 +7,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\ShiftController;
+use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -36,5 +37,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/shifts/current', [ShiftController::class, 'current']);
         Route::post('/shifts/open', [ShiftController::class, 'open']);
         Route::post('/shifts/close', [ShiftController::class, 'close']);
+        Route::post('/transactions', [TransactionController::class, 'store']);
     });
 });

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class StockMovement extends Model
 {
-    public const UPDATE_AT = null;
+    public const UPDATED_AT = null;
 
     protected $fillable = [
         'product_id', 
