@@ -1,0 +1,8 @@
+# Laporan Word (disimpan di GDrive, bukan di Git)
+docs/*.docx
+~$*
+
+# File sistem dan editor
+Thumbs.db
+.DS_Store
+.vscode/
