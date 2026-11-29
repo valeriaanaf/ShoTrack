@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use App\Models\Discount;
 use App\Models\Product;
 use App\Models\Setting;
@@ -33,15 +34,15 @@ class TransactionController extends Controller
     {
         // 1. Validasi bentuk data yang dikirim aplikasi
         $d = $request->validate([
-            'items' => 'required|array|min:1',
+            'items'              => 'required|array|min:1',
             'items.*.product_id' => 'required|integer|exists:products,id',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.note' => 'nullable|string|max:100',
-            'order_type' => 'required|in:dine_in,takeaway',
-            'table_no' => 'nullable|string|max:10',
-            'customer_name' => 'nullable|string|max:100',
-            'discount_id' => 'nullable|integer|exists:discounts,id',
-            'paid_amount' => 'required|numeric|min:0',
+            'items.*.quantity'   => 'required|integer|min:1',
+            'items.*.note'       => 'nullable|string|max:100',
+            'order_type'         => 'required|in:dine_in,takeaway',
+            'table_no'           => 'nullable|string|max:10',
+            'customer_name'      => 'nullable|string|max:100',
+            'discount_id'        => 'nullable|integer|exists:discounts,id',
+            'paid_amount'        => 'required|numeric|min:0',
         ]);
 
         $trx = DB::transaction(function () use ($d, $request) {
@@ -61,8 +62,8 @@ class TransactionController extends Controller
             // 3. Gabungkan baris menu yang sama (misal Latte dua kali) jadi satu
             $baris = collect($d['items'])->groupBy('product_id')->map(fn ($g) => [
                 'product_id' => $g->first()['product_id'],
-                'quantity' => $g->sum('quantity'),
-                'note' => $g->first()['note'] ?? null,
+                'quantity'   => $g->sum('quantity'),
+                'note'       => $g->first()['note'] ?? null,
             ]);
 
             // Ambil semua menu sekaligus dan kunci barisnya selama transaksi berjalan
@@ -84,11 +85,11 @@ class TransactionController extends Controller
                 $sub = (float) $p->price * $b['quantity'];
                 $subtotal += $sub;
                 $rincian[] = [
-                    'product' => $p,
-                    'quantity' => $b['quantity'],
-                    'price' => (float) $p->price, // harga disalin: riwayat tidak berubah kalau harga menu naik
-                    'subtotal' => $sub,
-                    'note' => $b['note'],
+                    'product'   => $p,
+                    'quantity'  => $b['quantity'],
+                    'price'     => (float) $p->price, // harga disalin: riwayat tidak berubah kalau harga menu naik
+                    'subtotal'  => $sub,
+                    'note'      => $b['note'],
                 ];
             }
 
@@ -120,39 +121,39 @@ class TransactionController extends Controller
             $urutan = Transaction::whereDate('created_at', now()->toDateString())->count() + 1;
             $trx = Transaction::create([
                 'invoice_no' => 'INV-' . now()->format('Ymd') . '-' . str_pad($urutan, 4, '0', STR_PAD_LEFT),
-                'user_id' => $user->id,
-                'shift_id' => $shift->id,
-                'discount_id' => $diskon?->id,
-                'order_type' => $d['order_type'],
-                'table_no' => $d['table_no'] ?? null,
-                'customer_name' => $d['customer_name'] ?? null,
-                'subtotal' => $subtotal,
-                'discount_amount' => $nilaiDiskon,
-                'tax_amount' => $pajak,
-                'total' => $total,
-                'payment_method' => 'tunai',
-                'paid_amount' => $d['paid_amount'],
-                'change_amount' => $d['paid_amount'] - $total,
+                'user_id'           => $user->id,
+                'shift_id'          => $shift->id,
+                'discount_id'       => $diskon?->id,
+                'order_type'        => $d['order_type'],
+                'table_no'          => $d['table_no'] ?? null,
+                'customer_name'     => $d['customer_name'] ?? null,
+                'subtotal'          => $subtotal,
+                'discount_amount'   => $nilaiDiskon,
+                'tax_amount'        => $pajak,
+                'total'             => $total,
+                'payment_method'    => 'tunai',
+                'paid_amount'       => $d['paid_amount'],
+                'change_amount'     => $d['paid_amount'] - $total,
             ]);
 
             // 9. Simpan tiap baris menu, lalu kurangi stok untuk menu yang dilacak stoknya
             foreach ($rincian as $r) {
                 $trx->details()->create([
-                    'product_id' => $r['product']->id,
-                    'quantity' => $r['quantity'],
-                    'price' => $r['price'],
-                    'subtotal' => $r['subtotal'],
-                    'note' => $r['note'],
+                    'product_id'    => $r['product']->id,
+                    'quantity'      => $r['quantity'],
+                    'price'         => $r['price'],
+                    'subtotal'      => $r['subtotal'],
+                    'note'          => $r['note'],
                 ]);
 
                 if ($r['product']->track_stock) {
                     $r['product']->decrement('stock', $r['quantity']);
                     StockMovement::create([
-                        'product_id' => $r['product']->id,
-                        'user_id' => $user->id,
-                        'type' => 'keluar',
-                        'quantity' => $r['quantity'],
-                        'note' => 'Penjualan ' . $trx->invoice_no,
+                        'product_id'    => $r['product']->id,
+                        'user_id'       => $user->id,
+                        'type'          => 'keluar',
+                        'quantity'      => $r['quantity'],
+                        'note'          => 'Penjualan ' . $trx->invoice_no,
                     ]);
                 }
             }
@@ -162,9 +163,48 @@ class TransactionController extends Controller
 
         // 201 = Created. 'store' dikirim juga agar aplikasi bisa langsung membuat struk virtual
         return response()->json([
-            'message' => "Transaksi {$trx->invoice_no} berhasil disimpan.",
-            'transaction' => $trx->load('details.product', 'user:id,name', 'discount'),
-            'store' => Setting::first(),
+            'message'       => "Transaksi {$trx->invoice_no} berhasil disimpan.",
+            'transaction'   => $trx->load('details.product', 'user:id,name', 'discount'),
+            'store'         => Setting::first(),
         ], 201);
+    }
+
+    /**
+     * Endpoint riwayat penjualan — Admin & Kasir
+     * Filter tanggal: ?date=2026-11-28 (default hari ini). kasir hanya melihat transaksinya sendiri.
+     */
+    public function index(Request $request)
+    {
+        $request->validate(['date' => 'nullable|date']);
+        $tanggal = $request->filled('date') ? Carbon::parse($request->date) : now();
+
+        // Ambil transaksi dari awal sampai akhir hari yang dipilih
+        $q = Transaction::with('user:id,name')
+            ->whereBetween('created_at', [$tanggal->copy()->startOfDay(), $tanggal->copy()->endOfDay()])
+            ->latest('id');
+
+        // Kasir dibatasi ke transaksinya sendiri
+        if ($request->user()->role === 'kasir') {
+            $q->where('user_id', $request->user()->id);
+        }
+
+        return $q->get();
+    }
+
+    /**
+     * Endpoint detail transaksi / struk virtual — Admin & Kasir
+     * Membawa data outlet (nama, alamat, Wi-Fi) agar aplikasi bisa langsung membuat struk.
+     */
+    public function show(Request $request, Transaction $transaction)
+    {
+        // Kasir tidak boleh membuka struk milik kasir lain
+        if ($request->user()->role === 'kasir' && $transaction->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Tidak punya akses ke struk ini.'], 403);
+        }
+
+        return response()->json([
+            'transaction'   => $transaction->load('details.product', 'user:id,name', 'discount'),
+            'store'         => Setting::first(),
+        ]);
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ReportController;;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
@@ -30,6 +31,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('products', ProductController::class)->except(['index', 'show']);
         Route::put('/settings', [SettingController::class, 'update']);
         Route::apiResource('discounts', DiscountController::class)->except(['index', 'show']);
+        Route::get('/reports/sales', [ReportController::class, 'sales']);
     });
 
     // Shift & transaksi: boleh untuk admin dan kasir
@@ -38,5 +40,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/shifts/open', [ShiftController::class, 'open']);
         Route::post('/shifts/close', [ShiftController::class, 'close']);
         Route::post('/transactions', [TransactionController::class, 'store']);
+        Route::get('/transactions', [TransactionController::class, 'index']);
+        Route::get('/transactions/{transaction}', [TransactionController::class, 'show']);
     });
 });
