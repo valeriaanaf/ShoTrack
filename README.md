@@ -1,6 +1,12 @@
-# Shot Track - POS Coffee Shop
+# ShoTrack
 
-Aplikasi Point of Sale coffee shop. Backend: Laravel + PostgreSQL. Aplikasi kasir: Flutter.
+Aplikasi Point of Sale (POS) coffee shop berbasis mobile: kasir mencatat pesanan,
+diskon, pajak, dan shift, sedangkan admin mengelola menu, stok, dan laporan penjualan.
+
+**Teknologi:** Laravel 13, PostgreSQL, Laravel Sanctum (backend REST API), Flutter (aplikasi kasir).
+
+**Fitur:** login admin dan kasir, kelola menu dan stok, transaksi dengan diskon dan pajak,
+shift kasir dengan selisih kas, struk virtual, riwayat penjualan, laporan harian dan bulanan.
 
 ## Instalasi Backend
 
