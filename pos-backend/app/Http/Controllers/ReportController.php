@@ -36,7 +36,7 @@ class ReportController extends Controller
             'transaction_count' => (clone $q)->count(),
             'total_discount'    => (float) (clone $q)->sum('discount_amount'),
             'total_tax'         => (float) (clone $q)->sum('tax_amount'),
-            'total_income'      => (float) (clone $q)->sum('total') - (float) (clone $q)->sum('discount_amount') - (float) (clone $q)->sum('tax_amount'),
+            'total_income' => (float) (clone $q)->sum('total') - (float) (clone $q)->sum('tax_amount'),
             'transactions'      => (clone $q)->with('user:id,name')->latest('id')->get(),
         ]);
     }
