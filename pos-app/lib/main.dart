@@ -1,56 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import 'core/api_client.dart';
+import 'providers/auth_provider.dart';
+import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
 
-void main() => runApp(const MyApp());
+void main() => runApp(
+  // ..init() langsung memeriksa login tersimpan saat aplikasi dibuka
+  ChangeNotifierProvider(
+    create: (_) => AuthProvider()..init(),
+    child: const MyApp(),
+  ),
+);
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: TesKoneksi());
-  }
-}
-
-/// Layar sementara: memastikan aplikasi bisa menghubungi API Laravel.
-class TesKoneksi extends StatefulWidget {
-  const TesKoneksi({super.key});
-
-  @override
-  State<TesKoneksi> createState() => _TesKoneksiState();
-}
-
-class _TesKoneksiState extends State<TesKoneksi> {
-  String hasil = 'Belum dites';
-
-  /// Memanggil POST /api/login dengan akun kasir contoh
-  Future<void> tes() async {
-    setState(() => hasil = 'Menghubungi server...');
-    try {
-      final res = await ApiClient.instance.dio.post(
-        '/login',
-        data: {'username': 'kasir', 'password': 'kasir123'},
-      );
-      setState(() => hasil = '${res.statusCode}: ${res.data['message']}');
-    } catch (e) {
-      setState(() => hasil = 'Gagal: $e');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('ShoTrack: tes koneksi')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(hasil, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            ElevatedButton(onPressed: tes, child: const Text('Tes Koneksi')),
-          ],
-        ),
+    return MaterialApp(
+      title: 'ShoTrack',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(colorSchemeSeed: Colors.black, useMaterial3: true),
+      // Consumer = bagian ini dibangun ulang tiap AuthProvider berubah
+      home: Consumer<AuthProvider>(
+        builder: (context, auth, _) {
+          if (auth.loading) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+          return auth.isLoggedIn ? const HomeScreen() : const LoginScreen();
+        },
       ),
     );
   }
