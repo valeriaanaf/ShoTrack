@@ -21,7 +21,11 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'ShoTrack',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.black, useMaterial3: true),
+      theme: ThemeData(
+        useMaterial3: true,
+        fontFamily: 'Poppins',
+        colorSchemeSeed: Colors.black 
+      ),
       // Consumer = bagian ini dibangun ulang tiap AuthProvider berubah
       home: Consumer<AuthProvider>(
         builder: (context, auth, _) {
