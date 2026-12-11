@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/auth_provider.dart';
+import 'providers/shift_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 
 void main() => runApp(
-  // ..init() langsung memeriksa login tersimpan saat aplikasi dibuka
-  ChangeNotifierProvider(
-    create: (_) => AuthProvider()..init(),
+  MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => AuthProvider()..init()),
+      ChangeNotifierProvider(
+        create: (_) => ShiftProvider(),
+      ), // status shift kasir
+    ],
     child: const MyApp(),
   ),
 );
@@ -24,7 +29,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Poppins',
-        colorSchemeSeed: Colors.black 
+        colorSchemeSeed: Colors.black,
       ),
       // Consumer = bagian ini dibangun ulang tiap AuthProvider berubah
       home: Consumer<AuthProvider>(
