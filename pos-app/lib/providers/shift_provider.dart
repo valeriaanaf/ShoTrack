@@ -46,8 +46,9 @@ class ShiftProvider extends ChangeNotifier {
         '/shifts/open',
         data: {'opening_cash': kasAwal},
       );
-      if (res.statusCode != 201)
+      if (res.statusCode != 201) {
         return res.data['message']?.toString() ?? 'Gagal membuka shift.';
+      }
       await load();
       return null;
     } catch (_) {
@@ -62,8 +63,9 @@ class ShiftProvider extends ChangeNotifier {
         '/shifts/close',
         data: {'closing_cash': kasAkhir},
       );
-      if (res.statusCode != 200)
+      if (res.statusCode != 200) {
         return res.data['message']?.toString() ?? 'Gagal menutup shift.';
+      }
       hasilTutup = {
         'message': res.data['message'],
         'selisih': (res.data['data']['difference'] as num).toDouble(),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -94,6 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       child: Text(shift.aktif ? 'Tutup Shift' : 'Buka Shift'),
                     ),
+                    const SizedBox(height: 5),
                     FilledButton.tonal(
                       // Transaksi hanya boleh kalau shift sudah dibuka
                       onPressed: shift.aktif
@@ -110,7 +111,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       child: const Text('Transaksi'),
                     ),
-                    const SizedBox(height: 12),
                   ],
                 ),
         ),

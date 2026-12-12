@@ -24,7 +24,7 @@ class CartProvider extends ChangeNotifier {
 
   // Rumus sama dengan server (TransactionController::store)
   double get subtotal =>
-      items.values.fold<double>(0, (s, i) => i.product.price * i.qty);
+      items.values.fold<double>(0, (s, i) => s + i.product.price * i.qty);
   double get discountAmount => discount?.potongan(subtotal) ?? 0;
   double get tax =>
       ((subtotal - discountAmount) * taxPercent / 100).roundToDouble();
