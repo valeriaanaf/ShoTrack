@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'providers/auth_provider.dart';
 import 'providers/shift_provider.dart';
+import 'providers/catalog_provider.dart';
+import 'providers/cart_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 
@@ -13,6 +15,10 @@ void main() => runApp(
       ChangeNotifierProvider(
         create: (_) => ShiftProvider(),
       ), // status shift kasir
+      ChangeNotifierProvider(create: (_) => CatalogProvider()), // data menu
+      ChangeNotifierProvider(
+        create: (_) => CartProvider(),
+      ), // keranjang belanja
     ],
     child: const MyApp(),
   ),

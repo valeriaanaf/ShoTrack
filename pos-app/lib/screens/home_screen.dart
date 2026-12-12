@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/shift_provider.dart';
 import 'close_shift_screen.dart';
 import 'open_shift_screen.dart';
+import 'transaction_screen.dart';
 
 /// Menu utama. Kasir melihat status shift dan tombol Buka atau Tutup Shift.
 class HomeScreen extends StatefulWidget {
@@ -93,6 +94,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       child: Text(shift.aktif ? 'Tutup Shift' : 'Buka Shift'),
                     ),
+                    FilledButton.tonal(
+                      // Transaksi hanya boleh kalau shift sudah dibuka
+                      onPressed: shift.aktif
+                          ? () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const TransactionScreen(),
+                              ),
+                            )
+                          : null,
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('Transaksi'),
+                    ),
+                    const SizedBox(height: 12),
                   ],
                 ),
         ),
