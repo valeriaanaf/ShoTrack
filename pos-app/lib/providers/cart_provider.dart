@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
+import '../core/api_client.dart';
 
 // Satu baris di keranjang: menu dan jumlahnya.
 class CartItem {
@@ -29,6 +30,39 @@ class CartProvider extends ChangeNotifier {
   double get tax =>
       ((subtotal - discountAmount) * taxPercent / 100).roundToDouble();
   double get total => subtotal - discountAmount + tax;
+
+  // Mengirim pesanan ke server. (POS /transaction)
+  // Mengembalikan (data, error): data terisi kalau berhasil, error terisi kalau gagal.
+  Future<(Map<String, dynamic>?, String?)> kirim(double bayar) async {
+    try {
+      final res = await ApiClient.instance.dio.post(
+        '/transactions',
+        data: {
+          'items': items.values
+              .map((i) => {'product_id': i.product.id, 'quantity': i.qty})
+              .toList(),
+          'order_type': orderType,
+          // Nomor meja hanya dikirim untuk Dine In, tidak untuk Takeaway.
+          'table_no': orderType == 'dine_in' && tableNo.isEmpty
+              ? tableNo
+              : null,
+          'customer_name': customerName,
+          'discount_id': discount?.id,
+          'paid_amount': bayar,
+        },
+      );
+      if (res.statusCode != 201) {
+        // 422: uang kurang, stok tidak cukup, shift belum dibuka, dan sebagainya
+        return (null, res.data['message']?.toString() ?? 'Transaksi Gagal.');
+      }
+      final data = Map<String, dynamic>.from(res.data);
+      reset(); // keranjang dikosongkan setelah tersimpan
+      notifyListeners();
+      return (data, null);
+    } catch (_) {
+      return (null, 'Tidak bisa terhubung ke server.');
+    }
+  }
 
   // Menambah satu menu. Menu bertanda stok tidak boleh melebihi stok yang ada.
   void tambah(Product p) {

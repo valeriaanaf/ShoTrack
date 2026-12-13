@@ -5,6 +5,7 @@ import '../core/format.dart';
 import '../models/models.dart';
 import '../providers/cart_provider.dart';
 import '../providers/catalog_provider.dart';
+import 'payment_screen.dart';
 
 /// Layar Transaksi (rancangan: Gambar 3.11, form pertama).
 class TransactionScreen extends StatefulWidget {
@@ -226,7 +227,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
               FilledButton(
                 onPressed: cart.kosong
                     ? null
-                    : () => _ringkasan(cart), // nonaktif kalau keranjang kosong
+                    : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentScreen())), // nonaktif kalau keranjang kosong
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 32,

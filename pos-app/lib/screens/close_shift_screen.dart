@@ -18,6 +18,15 @@ class _CloseShiftScreenState extends State<CloseShiftScreen> {
   bool _loading = false;
   String? _error;
 
+  @override
+  void initState() {
+    super.initState();
+    // Muat ulang angka penjualan terbaru dari server setiap layar ini dibuka
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => context.read<ShiftProvider>().load(),
+    );
+  }
+
   /// Dijalankan saat tombol Tutup Shift ditekan: konfirmasi dulu, lalu kirim ke server.
   Future<void> _tutup() async {
     if (_kasAkhir.text.isEmpty) {
