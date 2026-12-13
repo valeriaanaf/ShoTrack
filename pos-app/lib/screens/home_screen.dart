@@ -8,6 +8,8 @@ import '../providers/shift_provider.dart';
 import 'close_shift_screen.dart';
 import 'open_shift_screen.dart';
 import 'transaction_screen.dart';
+import 'history_screen.dart';
+import 'report_screen.dart';
 
 /// Menu utama. Kasir melihat status shift dan tombol Buka atau Tutup Shift.
 class HomeScreen extends StatefulWidget {
@@ -111,6 +113,38 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       child: const Text('Transaksi'),
                     ),
+                    const SizedBox(height: 12),
+                    // Riwayat: boleh dilihat admin dan Kasir
+                    OutlinedButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const HistoryScreen(),
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('Riwayat Penjualan'),
+                    ),
+                    // Laporan: hanya tampil untuk admin
+                    if (auth.isAdmin) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ReportScreen(),
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: const Text('Laporan Penjualan'),
+                      ),
+                    ],
                   ],
                 ),
         ),

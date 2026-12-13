@@ -31,48 +31,6 @@ class _TransactionScreenState extends State<TransactionScreen> {
     });
   }
 
-  /// Ringkasan sementara (pembayaran dibuat di langkah berikutnya).
-  void _ringkasan(CartProvider cart) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Ringkasan Pesanan'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _baris('Subtotal', rupiah(cart.subtotal)),
-            _baris('Diskon', '- ${rupiah(cart.discountAmount)}'),
-            _baris('Pajak', rupiah(cart.tax)),
-            const Divider(),
-            _baris('TOTAL', rupiah(cart.total), tebal: true),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _baris(String l, String n, {bool tebal = false}) {
-    final gaya = TextStyle(
-      fontWeight: tebal ? FontWeight.w700 : FontWeight.w400,
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(l, style: gaya),
-          Text(n, style: gaya),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogProvider>();
@@ -227,7 +185,12 @@ class _TransactionScreenState extends State<TransactionScreen> {
               FilledButton(
                 onPressed: cart.kosong
                     ? null
-                    : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentScreen())), // nonaktif kalau keranjang kosong
+                    : () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PaymentScreen(),
+                        ),
+                      ), // nonaktif kalau keranjang kosong
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 32,
