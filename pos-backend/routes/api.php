@@ -9,6 +9,7 @@ use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -32,6 +33,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/settings', [SettingController::class, 'update']);
         Route::apiResource('discounts', DiscountController::class)->except(['index', 'show']);
         Route::get('/reports/sales', [ReportController::class, 'sales']);
+        Route::post('/stock-in', [StockController::class, 'store']);
     });
 
     // Shift & transaksi: boleh untuk admin dan kasir

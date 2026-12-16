@@ -10,6 +10,7 @@ import 'open_shift_screen.dart';
 import 'transaction_screen.dart';
 import 'history_screen.dart';
 import 'report_screen.dart';
+import 'admin_screen.dart';
 
 /// Menu utama. Kasir melihat status shift dan tombol Buka atau Tutup Shift.
 class HomeScreen extends StatefulWidget {
@@ -130,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     // Laporan: hanya tampil untuk admin
                     if (auth.isAdmin) ...[
+                      // ───────────────────────── Laporan Penjualan ─────────────────────────
                       const SizedBox(height: 12),
                       OutlinedButton(
                         onPressed: () => Navigator.push(
@@ -143,6 +145,21 @@ class _HomeScreenState extends State<HomeScreen> {
                           shape: const StadiumBorder(),
                         ),
                         child: const Text('Laporan Penjualan'),
+                      ),
+                      // ───────────────────────── Kelola Data ─────────────────────────
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AdminScreen(),
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: const Text('Kelola Data'),
                       ),
                     ],
                   ],
