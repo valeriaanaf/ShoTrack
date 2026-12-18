@@ -1,6 +1,7 @@
 # Laporan Word (disimpan di GDrive, bukan di Git)
-docs/*.docx
+docs
 ~$*
+README.txt
 
 # File sistem dan editor
 Thumbs.db
