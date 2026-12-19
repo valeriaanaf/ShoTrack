@@ -15,6 +15,8 @@ class Product {
   final int categoryId;
   final bool trackStock; // true = stok dihitung (menu makanan)
   final int stock;
+  final int minStock; // batas stok menipis (kolom min_stock)
+  final String? imageUrl;
 
   Product({
     required this.id,
@@ -24,6 +26,8 @@ class Product {
     required this.categoryId,
     required this.trackStock,
     required this.stock,
+    required this.minStock,
+    required this.imageUrl,
   });
 
   factory Product.fromJson(Map<String, dynamic> j) => Product(
@@ -34,6 +38,9 @@ class Product {
     categoryId: j['category_id'],
     trackStock: j['track_stock'] == true,
     stock: j['stock'],
+    // di Product.fromJson tambahkan:
+    minStock: j['min_stock'] ?? 0,
+    imageUrl: j['image_url'],
   );
 }
 

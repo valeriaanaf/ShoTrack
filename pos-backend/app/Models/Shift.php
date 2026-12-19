@@ -13,7 +13,8 @@ class Shift extends Model
         'opening_cash', 
         'closing_cash', 
         'expected_cash', 
-        'difference'
+        'difference',
+        'note'
     ];
 
     protected $casts = [

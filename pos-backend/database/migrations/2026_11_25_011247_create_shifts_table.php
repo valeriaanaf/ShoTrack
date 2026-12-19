@@ -17,6 +17,7 @@ return new class extends Migration
             $table->decimal('closing_cash', 12, 2)->nullable();
             $table->decimal('expected_cash', 12, 2)->nullable();
             $table->decimal('difference', 12, 2)->nullable();
+            $table->string('note', 255)->nullable();
             $table->timestamps();
         });
     }

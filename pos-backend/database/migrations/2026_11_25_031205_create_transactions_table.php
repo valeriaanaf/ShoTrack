@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('invoice_no', 30)->unique();
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
             $table->foreignId('shift_id')->constrained()->restrictOnDelete();
-            $table->foreignId('discount_id')->nullable()->constrained()->restrictOnDelete();
+            $table->foreignId('discount_id')->nullable()->constrained()->nullOnDelete();
             $table->string('order_type', 10)->default('dine_in');
             $table->string('table_no', 10)->nullable();
             $table->string('customer_name', 100)->nullable();

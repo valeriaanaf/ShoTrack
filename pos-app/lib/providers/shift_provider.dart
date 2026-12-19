@@ -57,11 +57,16 @@ class ShiftProvider extends ChangeNotifier {
   }
 
   /// Menutup shift. Mengembalikan null kalau berhasil, atau pesan error.
-  Future<String?> close(double kasAkhir) async {
+  Future<String?> close(double kasAkhir, [String? catatan]) async {
     try {
       final res = await ApiClient.instance.dio.post(
         '/shifts/close',
-        data: {'closing_cash': kasAkhir},
+        data: {
+          'closing_cash': kasAkhir,
+          // catatan opsional: dikirim hanya kalau diisi
+          if (catatan != null && catatan.trim().isNotEmpty)
+            'note': catatan.trim(),
+        },
       );
       if (res.statusCode != 200) {
         return res.data['message']?.toString() ?? 'Gagal menutup shift.';

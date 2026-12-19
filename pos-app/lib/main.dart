@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/shift_provider.dart';
 import 'providers/catalog_provider.dart';
@@ -32,11 +33,9 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'ShoTrack',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: 'Poppins',
-        colorSchemeSeed: Colors.black,
-      ),
+      theme: AppTheme.light(),
+      themeMode: ThemeMode.light,
+      
       // Consumer = bagian ini dibangun ulang tiap AuthProvider berubah
       home: Consumer<AuthProvider>(
         builder: (context, auth, _) {

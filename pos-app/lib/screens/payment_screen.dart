@@ -36,7 +36,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       _loading = true;
       _error = null;
     });
-    final (data, error) = await cart.kirim(bayar);
+    final (data, error) = await cart.kirim(bayar, 'tunai');
     if (!mounted) return;
     if (error != null) {
       setState(() {

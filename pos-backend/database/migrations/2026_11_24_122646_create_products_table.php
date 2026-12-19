@@ -18,6 +18,7 @@ return new class extends Migration
             $table->integer('stock')->default(0);
             $table->integer('min_stock')->default(0);
             $table->boolean('is_active')->default(true);
+            $table->string('image', 255)->nullable(); // path gambar menu (kosong = pakai ikon kategori)
             $table->timestamps();
         });
     }
