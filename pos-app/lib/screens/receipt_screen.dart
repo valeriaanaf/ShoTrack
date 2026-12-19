@@ -97,7 +97,13 @@ class ReceiptScreen extends StatelessWidget {
                     ],
                     const Divider(height: 24),
                     _kv('Subtotal', rupiah(_n(t['subtotal']))),
-                    if (diskon > 0) _kv('Diskon', '- ${rupiah(diskon)}'),
+                    if (diskon > 0)
+                      _kv(
+                        t['discount'] != null
+                            ? 'Diskon ${t['discount']['name']}'
+                            : 'Diskon (kadaluarsa)',
+                        '- ${rupiah(diskon)}',
+                      ),
                     _kv('Pajak', rupiah(_n(t['tax_amount']))),
                     _kv('TOTAL', rupiah(_n(t['total'])), tebal: true),
                     _kv('Tunai', rupiah(_n(t['paid_amount']))),

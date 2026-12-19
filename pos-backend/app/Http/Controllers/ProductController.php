@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\TransactionDetail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
@@ -16,7 +17,6 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
-        // with('category') = ambil data kategori sekaligus (hindari query berulang)
         $q = Product::with('category')->orderBy('name');
 
         // Kasir (atau admin yang minta ?active=1) hanya menu yang aktif
@@ -24,7 +24,6 @@ class ProductController extends Controller
             $q->where('is_active', true);
         }
 
-        // Filter per kategori kalau parameter category_id dikirim
         if ($request->filled('category_id')) {
             $q->where('category_id', $request->category_id);
         }
@@ -34,11 +33,9 @@ class ProductController extends Controller
 
     /**
      * Endpoint peringatan stok menipis — Admin
-     * Menu yang dilacak stoknya dan stok <= batas minimum.
      */
     public function lowStock()
     {
-        // whereColumn = membandingkan dua kolom di baris yang sama
         return Product::where('track_stock', true)
             ->whereColumn('stock', '<=', 'min_stock')
             ->orderBy('name')
@@ -47,14 +44,11 @@ class ProductController extends Controller
 
     /**
      * Aturan validasi, dipakai bersama oleh store() dan update().
-     * $product diisi saat update agar kode miliknya sendiri tidak dianggap kembar.
      */
     private function rules(?Product $product = null): array
     {
         return [
-            // exists = kategori harus benar-benar ada di tabel categories
             'category_id' => 'required|integer|exists:categories,id',
-            // unique = kode tidak boleh kembar; ignore = kecuali milik menu ini sendiri
             'code' => ['required', 'string', 'max:30', Rule::unique('products', 'code')->ignore($product?->id)],
             'name' => 'required|string|max:150',
             'price' => 'required|numeric|min:0',
@@ -65,9 +59,6 @@ class ProductController extends Controller
         ];
     }
 
-    /**
-     * Endpoint tambah menu — Admin
-     */
     /**
      * Endpoint tambah menu — Admin
      */
@@ -83,14 +74,12 @@ class ProductController extends Controller
 
     /**
      * Endpoint ubah menu — Admin
-     * Product $product diisi otomatis dari {product} di URL (route model binding).
      */
     public function update(Request $request, Product $product)
     {
         $namaLama = $product->name;
         $product->update($request->validate($this->rules($product)));
 
-        // Kalau nama tidak berubah, cukup sebut satu nama
         $pesan = $namaLama === $product->name
             ? "Menu {$product->name} berhasil diubah."
             : "Menu {$namaLama} berhasil diubah menjadi {$product->name}.";
@@ -99,8 +88,47 @@ class ProductController extends Controller
     }
 
     /**
+     * Endpoint unggah gambar menu — Admin
+     * Form-data: image (png/jpg, maks 2 MB). Gambar lama otomatis diganti.
+     */
+    public function uploadImage(Request $request, Product $product)
+    {
+        $request->validate(['image' => 'required|image|mimes:png,jpg,jpeg|max:2048']);
+
+        // Hapus file lama agar penyimpanan tidak menumpuk
+        if ($product->image) {
+            Storage::disk('public')->delete($product->image);
+        }
+        $product->update([
+            'image' => $request->file('image')->store('products', 'public'),
+        ]);
+
+        return response()->json([
+            'message' => "Gambar menu {$product->name} berhasil diunggah.",
+            'data' => $product,
+        ]);
+    }
+
+    /**
+     * Endpoint hapus gambar menu — Admin
+     * Setelah dihapus, aplikasi kembali memakai ikon kategori.
+     */
+    public function deleteImage(Product $product)
+    {
+        if ($product->image) {
+            Storage::disk('public')->delete($product->image);
+            $product->update(['image' => null]);
+        }
+
+        return response()->json([
+            'message' => "Gambar menu {$product->name} berhasil dihapus.",
+            'data' => $product,
+        ]);
+    }
+
+    /**
      * Endpoint hapus menu — Admin
-     * Menu yang sudah pernah terjual tidak boleh dihapus (riwayat transaksi harus utuh).
+     * Menu yang sudah pernah terjual tidak boleh dihapus (riwayat harus utuh).
      */
     public function destroy(Product $product)
     {
@@ -111,7 +139,13 @@ class ProductController extends Controller
         }
 
         $nama = $product->name;
+        $gambar = $product->image;
         $product->delete();
+
+        // File gambar ikut dihapus setelah menu terhapus
+        if ($gambar) {
+            Storage::disk('public')->delete($gambar);
+        }
 
         return response()->json(['message' => "Menu {$nama} berhasil dihapus."]);
     }

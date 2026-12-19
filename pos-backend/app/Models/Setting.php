@@ -27,6 +27,6 @@ class Setting extends Model
     /** Alamat lengkap gambar QRIS (null kalau belum diunggah) */
     public function getQrisUrlAttribute(): ?string
     {
-        return $this->qris_image ? url('storage/' . $this->qris_image) : null;
+        return $this->qris_image ? url('api/media/' . $this->qris_image) : null;
     }
 }

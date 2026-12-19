@@ -14,6 +14,12 @@ use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
+Route::get('/media/{path}', function (string $path) {
+    // Path sudah dibatasi regex di bawah (hanya folder qris/ dan products/)
+    $file = storage_path('app/public/' . $path);
+    abort_unless(file_exists($file), 404);
+    return response()->file($file);
+    })->where('path', '(qris|products)/[A-Za-z0-9._-]+');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -30,6 +36,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('categories', CategoryController::class)->except(['index', 'show']);
         // low-stock harus sebelum apiResource agar tidak dianggap {product}
         Route::get('/products/low-stock', [ProductController::class, 'lowStock']);
+        Route::post('/products/{product}/image', [ProductController::class, 'uploadImage']);
+        Route::delete('/products/{product}/image', [ProductController::class, 'deleteImage']);
         Route::apiResource('products', ProductController::class)->except(['index', 'show']);
         Route::put('/settings', [SettingController::class, 'update']);
         Route::post('/settings/qris', [SettingController::class, 'uploadQris']);
