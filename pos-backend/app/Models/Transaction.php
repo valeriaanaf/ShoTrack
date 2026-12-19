@@ -15,6 +15,7 @@ class Transaction extends Model
         'discount_id',
         'order_type',
         'table_no',
+        'customer_name',
         'subtotal',
         'discount_amount',
         'tax_amount',
