@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/motion.dart';
 
-/// Dialog bergaya ShoTrack dengan animasi (membesar + fade, ikon memantul).
+/// Dialog bergaya ShoTrack: membesar + fade saat muncul (250ms),
+/// menghilang lebih cepat (150ms), ikon memantul dengan pegas.
 /// Mengembalikan true kalau tombol utama ditekan, false kalau Batal.
 Future<bool?> tampilDialog(
   BuildContext context, {
@@ -16,97 +18,94 @@ Future<bool?> tampilDialog(
   String? tombolBatal, // kalau diisi, muncul tombol Batal
   bool bisaDitutup = true,
 }) {
-  return showGeneralDialog<bool>(
+  return showDialog<bool>(
     context: context,
     barrierDismissible: bisaDitutup,
-    barrierLabel: 'Tutup',
     barrierColor: Colors.black54,
-    transitionDuration: const Duration(milliseconds: 280),
-    pageBuilder: (ctx, _, __) => Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 340),
-        child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(28),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Ikon bulat yang memantul saat muncul
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 600),
-                  curve: Curves.elasticOut,
-                  builder: (_, v, child) =>
-                      Transform.scale(scale: v, child: child),
-                  child: Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: ikonLatar,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(ikon, size: 34, color: ikonWarna),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  judul,
-                  textAlign: TextAlign.center,
-                  style: AppText.title.copyWith(fontSize: 20),
-                ),
-                if (pesan != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    pesan,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textSoft),
-                  ),
-                ],
-                if (isi != null) ...[const SizedBox(height: 16), isi],
-                const SizedBox(height: 22),
-                Row(
+    animationStyle: const AnimationStyle(
+      duration: AppMotion.masuk,
+      reverseDuration: AppMotion.keluar,
+      curve: AppMotion.kurvaMasuk,
+      reverseCurve: AppMotion.kurvaKeluar,
+    ),
+    builder: (ctx) {
+      // Animasi rute dipakai untuk efek membesar (fade sudah dari dialog)
+      final anim = ModalRoute.of(ctx)!.animation!;
+      return Center(
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.85, end: 1).animate(
+            CurvedAnimation(
+              parent: anim,
+              curve: AppMotion.kurvaMasuk,
+              reverseCurve: AppMotion.kurvaKeluar,
+            ),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(28),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (tombolBatal != null) ...[
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.peach,
-                            foregroundColor: AppColors.navy,
-                          ),
-                          child: Text(tombolBatal),
+                    SpringIn(
+                      delay: const Duration(milliseconds: 120),
+                      child: Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          color: ikonLatar,
+                          shape: BoxShape.circle,
                         ),
+                        child: Icon(ikon, size: 34, color: ikonWarna),
                       ),
-                      const SizedBox(width: 10),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      judul,
+                      textAlign: TextAlign.center,
+                      style: AppText.title.copyWith(fontSize: 20),
+                    ),
+                    if (pesan != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        pesan,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppColors.textSoft),
+                      ),
                     ],
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: Text(tombol),
-                      ),
+                    if (isi != null) ...[const SizedBox(height: 16), isi],
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        if (tombolBatal != null) ...[
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.peach,
+                                foregroundColor: AppColors.navy,
+                              ),
+                              child: Text(tombolBatal),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: Text(tombol),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-    ),
-    // Animasi kotak dialog: fade + membesar dengan sedikit pantulan
-    transitionBuilder: (ctx, anim, _, child) {
-      final kurva = CurvedAnimation(
-        parent: anim,
-        curve: Curves.easeOutBack,
-        reverseCurve: Curves.easeIn,
-      );
-      return FadeTransition(
-        opacity: anim,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.8, end: 1).animate(kurva),
-          child: child,
         ),
       );
     },

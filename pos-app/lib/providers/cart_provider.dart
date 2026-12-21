@@ -61,8 +61,8 @@ class CartProvider extends ChangeNotifier {
         return (null, res.data['message']?.toString() ?? 'Transaksi Gagal.');
       }
       final data = Map<String, dynamic>.from(res.data);
-      reset(); // keranjang dikosongkan setelah tersimpan
-      notifyListeners();
+      // Keranjang tidak dikosongkan di sini agar layar pembayaran tidak
+      // menampilkan Rp 0 saat animasi sukses. Dikosongkan saat Transaksi dibuka lagi.
       return (data, null);
     } catch (_) {
       return (null, 'Tidak bisa terhubung ke server.');

@@ -225,8 +225,14 @@ class _CloseShiftScreenState extends State<CloseShiftScreen> {
                     Row(
                       children: [
                         _info('Modal Awal', rupiah(s.openingCash)),
-                        // Penjualan semua metode (tunai + QRIS) dijumlahkan
-                        _info('Total Penjualan', rupiah(s.cashSales)),
+                        _info('Penjualan Tunai', rupiah(s.cashSales)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // QRIS masuk rekening, jadi tidak dihitung di kas laci
+                    Row(
+                      children: [
+                        _info('QRIS (tidak masuk laci)', rupiah(s.qrisSales)),
                       ],
                     ),
                   ],

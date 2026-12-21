@@ -8,6 +8,7 @@ import 'providers/catalog_provider.dart';
 import 'providers/cart_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'theme/motion.dart';
 
 void main() => runApp(
   MultiProvider(
@@ -35,7 +36,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,
-      
+
       // Consumer = bagian ini dibangun ulang tiap AuthProvider berubah
       home: Consumer<AuthProvider>(
         builder: (context, auth, _) {
@@ -44,7 +45,10 @@ class MyApp extends StatelessWidget {
               body: Center(child: CircularProgressIndicator()),
             );
           }
-          return auth.isLoggedIn ? const HomeScreen() : const LoginScreen();
+          return HalamanBerganti(
+            kunci: auth.isLoggedIn,
+            child: auth.isLoggedIn ? const HomeScreen() : const LoginScreen(),
+          );
         },
       ),
     );

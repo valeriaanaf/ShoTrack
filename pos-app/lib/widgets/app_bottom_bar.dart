@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/motion.dart';
 
 /// Bottom bar gaya iPhone.
 /// Kasir: Beranda | tombol + | Riwayat. Admin: Beranda | Laporan | Kelola Data.
@@ -8,17 +9,19 @@ class AppBottomBar extends StatelessWidget {
   final bool admin;
   final int index; // tab yang aktif
   final ValueChanged<int> onTap;
-  final VoidCallback? onPlus; // aksi tombol + (khusus kasir)
+  final WidgetBuilder? plusBuka; // layar tujuan tombol + (khusus kasir)
+  final VoidCallback? onPlusClosed; // dipanggil saat kembali dari layar tujuan
 
   const AppBottomBar({
     super.key,
     required this.admin,
     required this.index,
     required this.onTap,
-    this.onPlus,
+    this.plusBuka,
+    this.onPlusClosed,
   });
 
-  /// Satu tab: ikon + titik penanda saat aktif.
+  /// Satu tab: ikon + titik penanda saat aktif (titik bergeser halus).
   Widget _tab(IconData icon, int i) {
     final aktif = index == i;
     return Expanded(
@@ -35,12 +38,14 @@ class AppBottomBar extends StatelessWidget {
                 color: aktif ? AppColors.navy : AppColors.textSoft,
               ),
               const SizedBox(height: 4),
-              Container(
-                width: 6,
+              AnimatedContainer(
+                duration: AppMotion.masuk,
+                curve: AppMotion.kurvaMasuk,
+                width: aktif ? 6 : 0,
                 height: 6,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  color: aktif ? AppColors.navy : Colors.transparent,
+                  color: AppColors.navy,
                 ),
               ),
             ],
@@ -50,18 +55,19 @@ class AppBottomBar extends StatelessWidget {
     );
   }
 
-  /// Tombol + amber di tengah (Pesanan Baru / Buka Shift).
+  /// Tombol + amber di tengah: saat diketuk, tumbuh menjadi layar tujuan.
   Widget _plus() => Expanded(
     child: Center(
-      child: Material(
-        color: AppColors.amber,
-        elevation: 3,
-        shape: const CircleBorder(
+      child: SharedOpen(
+        warna: AppColors.amber,
+        elevasi: 3,
+        bentuk: const CircleBorder(
           side: BorderSide(color: AppColors.peach, width: 4),
         ),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPlus,
+        onClosed: onPlusClosed,
+        buka: plusBuka ?? (_) => const SizedBox.shrink(),
+        tutup: (c, open) => InkWell(
+          onTap: open,
           child: const SizedBox(
             width: 52,
             height: 52,
@@ -81,7 +87,6 @@ class AppBottomBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        // Tinggi bar dibatasi agar tidak melebar memenuhi layar
         child: SizedBox(
           height: 64,
           child: Row(

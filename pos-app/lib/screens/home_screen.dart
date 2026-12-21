@@ -9,7 +9,9 @@ import '../providers/auth_provider.dart';
 import '../providers/catalog_provider.dart';
 import '../providers/shift_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/motion.dart';
 import '../widgets/app_bottom_bar.dart';
+import '../widgets/app_dialog.dart';
 import 'admin_screen.dart';
 import 'close_shift_screen.dart';
 import 'history_screen.dart';
@@ -40,26 +42,17 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  /// Tombol +: transaksi baru kalau shift aktif, kalau belum buka shift.
-  void _plus() {
-    final shift = context.read<ShiftProvider>();
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            shift.aktif ? const TransactionScreen() : const OpenShiftScreen(),
-      ),
-    ).then((_) {
-      // Kembali dari transaksi/buka shift: segarkan stok dan status shift
-      if (!mounted) return;
-      context.read<CatalogProvider>().load();
-      shift.load();
-    });
+  /// Kembali dari transaksi / buka shift: segarkan stok dan status shift.
+  void _setelahKembali() {
+    if (!mounted) return;
+    context.read<CatalogProvider>().load();
+    context.read<ShiftProvider>().load();
   }
 
   @override
   Widget build(BuildContext context) {
     final admin = context.watch<AuthProvider>().isAdmin;
+    final shift = context.watch<ShiftProvider>();
     final Widget isi;
     if (_tab == 0) {
       isi = _Beranda(
@@ -72,12 +65,23 @@ class _HomeScreenState extends State<HomeScreen> {
       isi = const HistoryScreen();
     }
     return Scaffold(
-      body: SafeArea(bottom: false, child: isi),
+      body: SafeArea(
+        bottom: false,
+        // Pindah tab: isi lama memudar keluar (150ms), isi baru masuk (250ms)
+        child: AnimatedSwitcher(
+          duration: AppMotion.masuk,
+          reverseDuration: AppMotion.keluar,
+          child: KeyedSubtree(key: ValueKey(_tab), child: isi),
+        ),
+      ),
       bottomNavigationBar: AppBottomBar(
         admin: admin,
         index: _tab,
         onTap: (i) => setState(() => _tab = i),
-        onPlus: _plus,
+        // Tombol +: transaksi baru kalau shift aktif, kalau belum buka shift
+        plusBuka: (_) =>
+            shift.aktif ? const TransactionScreen() : const OpenShiftScreen(),
+        onPlusClosed: _setelahKembali,
       ),
     );
   }
@@ -125,6 +129,28 @@ class _BerandaState extends State<_Beranda> {
     }
   }
 
+  /// Konfirmasi keluar akun.
+  Future<void> _keluar() async {
+    final ok = await tampilDialog(
+      context,
+      ikon: Icons.logout_rounded,
+      judul: 'Keluar dari akun?',
+      pesan: 'Kamu perlu login lagi untuk melanjutkan.',
+      tombol: 'Ya, Keluar',
+      tombolBatal: 'Batal',
+    );
+    if (ok == true && mounted) context.read<AuthProvider>().logout();
+  }
+
+  /// Membuka layar, lalu menyegarkan status shift saat kembali.
+  void _buka(Widget layar) {
+    Navigator.push(context, AppRoute(layar)).then((_) {
+      if (!mounted) return;
+      context.read<ShiftProvider>().load();
+      context.read<CatalogProvider>().load();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -147,124 +173,144 @@ class _BerandaState extends State<_Beranda> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
               // Sapaan + tombol Keluar
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text.rich(
-                          TextSpan(
-                            style: AppText.title.copyWith(fontSize: 24),
-                            children: [
-                              const TextSpan(text: 'Halo, '),
-                              TextSpan(
-                                text: '${auth.user?['name']}',
-                                style: const TextStyle(color: AppColors.orange),
-                              ),
-                            ],
+              Reveal(
+                index: 0,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              style: AppText.title.copyWith(fontSize: 24),
+                              children: [
+                                const TextSpan(text: 'Halo, '),
+                                TextSpan(
+                                  text: '${auth.user?['name']}',
+                                  style: const TextStyle(
+                                    color: AppColors.orange,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        Text(
-                          'Peran: ${auth.user?['role']} · $outlet',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSoft,
+                          Text(
+                            'Peran: ${auth.user?['role']} · $outlet',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSoft,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  FilledButton(
-                    onPressed: auth.logout,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.peach,
-                      foregroundColor: AppColors.navy,
-                      minimumSize: const Size(0, 34),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      textStyle: const TextStyle(fontSize: 12),
+                    FilledButton(
+                      onPressed: _keluar,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.peach,
+                        foregroundColor: AppColors.navy,
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        textStyle: const TextStyle(fontSize: 12),
+                      ),
+                      child: const Text('Keluar'),
                     ),
-                    child: const Text('Keluar'),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
 
               // Kartu hero: ringkasan penjualan (admin) / status shift (kasir)
-              if (admin)
-                _hero(
-                  label: 'Ringkasan Penjualan',
-                  chip: 'Hari Ini',
-                  kecil: 'Total Omzet',
-                  nilai: _omzet == null ? '-' : rupiah(_omzet!),
-                  besar: true,
-                  tombol: 'Lihat Laporan',
-                  onTap: widget.onLaporan,
-                )
-              else if (shift.aktif)
-                _hero(
-                  label: 'Shift Aktif',
-                  chip: DateFormat('dd/MM/yyyy HH:mm').format(shift.openedAt!),
-                  kecil: 'Kas Awal',
-                  nilai: rupiah(shift.openingCash),
-                  besar: true,
-                  tombol: 'Tutup Shift',
-                  onTap: () => _buka(const CloseShiftScreen()),
-                )
-              else
-                _hero(
-                  label: 'Status Shift',
-                  chip: 'Tutup',
-                  nilai: 'Belum ada shift yang dibuka.',
-                  besar: false,
-                  tombol: 'Buka Shift',
-                  onTap: () => _buka(const OpenShiftScreen()),
-                ),
+              Reveal(
+                index: 1,
+                child: admin
+                    ? _hero(
+                        label: 'Ringkasan Penjualan',
+                        chip: 'Hari Ini',
+                        kecil: 'Total Omzet',
+                        nilai: _omzet == null ? '-' : rupiah(_omzet!),
+                        besar: true,
+                        tombol: 'Lihat Laporan',
+                        onTap: widget.onLaporan,
+                      )
+                    : shift.aktif
+                    ? _hero(
+                        label: 'Shift Aktif',
+                        chip: DateFormat('dd/MM/yyyy HH:mm')
+                            .format(shift.openedAt!),
+                        kecil: 'Kas Awal',
+                        nilai: rupiah(shift.openingCash),
+                        besar: true,
+                        tombol: 'Tutup Shift',
+                        onTap: () => _buka(const CloseShiftScreen()),
+                      )
+                    : _hero(
+                        label: 'Status Shift',
+                        chip: 'Tutup',
+                        nilai: 'Belum ada shift yang dibuka.',
+                        besar: false,
+                        tombol: 'Buka Shift',
+                        onTap: () => _buka(const OpenShiftScreen()),
+                      ),
+              ),
               const SizedBox(height: 20),
 
               // Judul bagian stok
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    admin ? 'Peringatan Stok' : 'Pantauan Stok',
-                    style: AppText.title.copyWith(fontSize: 18),
-                  ),
-                  Text(
-                    '${tracked.length} Menu Dilacak',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSoft,
+              Reveal(
+                index: 2,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      admin ? 'Peringatan Stok' : 'Pantauan Stok',
+                      style: AppText.title.copyWith(fontSize: 18),
                     ),
-                  ),
-                ],
+                    Text(
+                      '${tracked.length} Menu Dilacak',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSoft,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _tile(
-                      'Stok Menipis',
-                      '$menipis Menu',
-                      'Segera restock',
-                      AppColors.errorBg,
-                      const Color(0xFF7F1D1D),
+              Reveal(
+                index: 3,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _tile(
+                        'Stok Menipis',
+                        '$menipis Menu',
+                        'Segera restock',
+                        AppColors.errorBg,
+                        const Color(0xFF7F1D1D),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _tile(
-                      'Stok Aman',
-                      '${tracked.length - menipis} Menu',
-                      'Siap dijual',
-                      AppColors.peach,
-                      AppColors.navy,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _tile(
+                        'Stok Aman',
+                        '${tracked.length - menipis} Menu',
+                        'Siap dijual',
+                        AppColors.peach,
+                        AppColors.navy,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 8),
-              for (final p in tracked.take(5)) _barisStok(p, admin),
+              // Baris stok muncul mengalir, jeda 40ms per baris
+              for (final (i, p) in tracked.take(5).indexed)
+                Reveal(
+                  key: ValueKey(p.id),
+                  index: 4 + i,
+                  child: _barisStok(p, admin),
+                ),
             ],
           ),
         ),
@@ -272,16 +318,7 @@ class _BerandaState extends State<_Beranda> {
     );
   }
 
-  /// Membuka layar, lalu menyegarkan status shift saat kembali.
-  void _buka(Widget layar) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => layar)).then((_) {
-      if (!mounted) return;
-      context.read<ShiftProvider>().load();
-      context.read<CatalogProvider>().load();
-    });
-  }
-
-  /// Kartu hero navy dengan satu tombol amber.
+  /// Kartu hero navy dengan satu tombol amber. Angka besar bergulir saat berubah.
   Widget _hero({
     required String label,
     required String chip,
@@ -291,6 +328,10 @@ class _BerandaState extends State<_Beranda> {
     required String tombol,
     required VoidCallback onTap,
   }) {
+    final gaya = AppText.title.copyWith(
+      color: Colors.white,
+      fontSize: besar ? 28 : 18,
+    );
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -338,13 +379,9 @@ class _BerandaState extends State<_Beranda> {
                           fontSize: 12,
                         ),
                       ),
-                    Text(
-                      nilai,
-                      style: AppText.title.copyWith(
-                        color: Colors.white,
-                        fontSize: besar ? 28 : 18,
-                      ),
-                    ),
+                    besar
+                        ? RollingText(nilai, style: gaya)
+                        : Text(nilai, style: gaya),
                   ],
                 ),
               ),

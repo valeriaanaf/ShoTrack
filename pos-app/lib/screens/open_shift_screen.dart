@@ -39,24 +39,34 @@ class _OpenShiftScreenState extends State<OpenShiftScreen> {
       _loading = true;
       _error = null;
     });
-    final pesan = await context.read<ShiftProvider>().open(
-      angka(_kasAwal.text),
-    );
-    if (!mounted) return;
-    if (pesan != null) {
+    try {
+      final pesan = await context.read<ShiftProvider>().open(
+        angka(_kasAwal.text),
+      );
+      if (!mounted) return;
+      if (pesan != null) {
+        setState(() {
+          _loading = false;
+          _error = pesan;
+        });
+        return;
+      }
+      // Toast di atas; dipasang sebelum layar ditutup agar tetap tampil di beranda
+      tampilToast(
+        context,
+        judul: 'Shift berhasil dibuka',
+        sub:
+            'Kas awal ${rupiah(angka(_kasAwal.text))} · ${DateFormat('HH:mm').format(DateTime.now())} WIB',
+      );
+      Navigator.pop(context); // kembali ke beranda
+    } catch (e) {
+      // Apa pun yang gagal, tombol tidak boleh macet
+      if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = pesan;
+        _error = 'Terjadi kesalahan: $e';
       });
-      return;
     }
-    // Toast di atas; dipasang sebelum layar ditutup agar tetap tampil di beranda
-    tampilToast(
-      context,
-      judul: 'Shift berhasil dibuka',
-      sub:
-          'Kas awal ${rupiah(angka(_kasAwal.text))} · ${DateFormat('HH:mm').format(DateTime.now())} WIB',
-    );
   }
 
   @override

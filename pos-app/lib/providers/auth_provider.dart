@@ -33,8 +33,15 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Map<String, dynamic>? _tertunda; // data login yang menunggu animasi sukses
+
   // Login. Mengembalikan null kalau berhasil, atau pesan error untuk ditampilkan.
-  Future<String?> login(String username, String password) async {
+  // tahan = true: layar belum pindah, menunggu lanjutMasuk() setelah animasi sukses.
+  Future<String?> login(
+    String username,
+    String password, {
+    bool tahan = false,
+  }) async {
     try {
       final res = await ApiClient.instance.dio.post(
         '/login',
@@ -44,14 +51,26 @@ class AuthProvider extends ChangeNotifier {
         return res.data['message']?.toString() ?? 'Login gagal.'; // contoh: 422
       }
       ApiClient.instance.token = res.data['token'];
-      user = Map<String, dynamic>.from(res.data['user']);
+      final data = Map<String, dynamic>.from(res.data['user']);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('token', res.data['token']); // Simpan di perangkat
+      if (tahan) {
+        _tertunda = data; // belum memberi tahu main.dart
+        return null;
+      }
+      user = data;
       notifyListeners(); // Memberi tahu main.dart agar pindah ke halaman utama
       return null;
     } catch (e) {
       return 'Tidak bisa terhubung ke server. Pastikan backend berjalan';
     }
+  }
+
+  /// Pindah ke halaman utama setelah animasi sukses di layar login selesai.
+  void lanjutMasuk() {
+    user = _tertunda;
+    _tertunda = null;
+    notifyListeners();
   }
 
   // Logout: menhapus token di server dan di perangkat.

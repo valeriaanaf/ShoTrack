@@ -13,7 +13,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1'); // maks 5x per menit
 Route::get('/media/{path}', function (string $path) {
     // Path sudah dibatasi regex di bawah (hanya folder qris/ dan products/)
     $file = storage_path('app/public/' . $path);

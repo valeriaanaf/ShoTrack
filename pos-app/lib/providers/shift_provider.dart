@@ -5,11 +5,11 @@ import '../core/api_client.dart';
 /// Menyimpan status shift kasir yang sedang login.
 class ShiftProvider extends ChangeNotifier {
   Map<String, dynamic>? shift; // shift aktif, null = belum membuka shift
-  double cashSales = 0; // total penjualan selama shift berjalan
-  double expectedCash = 0; // kas seharusnya = kas awal + penjualan
+  double cashSales = 0; // penjualan tunai selama shift (masuk laci)
+  double qrisSales = 0; // penjualan QRIS selama shift (tidak masuk laci)
+  double expectedCash = 0; // kas seharusnya = kas awal + penjualan tunai
   bool loading = false;
-  Map<String, dynamic>?
-  hasilTutup; // hasil penutupan terakhir (pesan dan selisih)
+  Map<String, dynamic>? hasilTutup; // hasil penutupan terakhir (pesan, selisih)
 
   bool get aktif => shift != null;
   double get openingCash => double.tryParse('${shift?['opening_cash']}') ?? 0;
@@ -26,10 +26,12 @@ class ShiftProvider extends ChangeNotifier {
       if (res.statusCode == 200 && res.data['shift'] != null) {
         shift = Map<String, dynamic>.from(res.data['shift']);
         cashSales = (res.data['cash_sales'] as num).toDouble();
+        qrisSales = (res.data['qris_sales'] as num).toDouble();
         expectedCash = (res.data['expected_cash'] as num).toDouble();
       } else {
         shift = null;
         cashSales = 0;
+        qrisSales = 0;
         expectedCash = 0;
       }
     } catch (_) {

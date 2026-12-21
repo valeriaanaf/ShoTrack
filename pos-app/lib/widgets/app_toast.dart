@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/motion.dart';
 
 /// Toast pil di bagian atas layar: meluncur turun, hilang sendiri setelah 3 detik.
 /// Dipasang di overlay utama, jadi tetap tampil walau layar sebelumnya sudah ditutup.
@@ -54,7 +55,8 @@ class _Toast extends StatefulWidget {
 class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 350),
+    duration: AppMotion.masuk, // masuk 250ms
+    reverseDuration: AppMotion.keluar, // keluar 150ms
   );
 
   @override
