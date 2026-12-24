@@ -92,9 +92,10 @@ class AppBottomBar extends StatelessWidget {
           child: Row(
             children: admin
                 ? [
-                    _tab(Icons.grid_view_rounded, 0),
-                    _tab(Icons.bar_chart_rounded, 1),
-                    _tab(Icons.tune_rounded, 2),
+                    _tab(Icons.grid_view_rounded, 0), // Beranda
+                    _tab(Icons.receipt_long_outlined, 1), // Riwayat
+                    _tab(Icons.bar_chart_rounded, 2), // Laporan
+                    _tab(Icons.tune_rounded, 3), // Kelola Data
                   ]
                 : [
                     _tab(Icons.grid_view_rounded, 0),

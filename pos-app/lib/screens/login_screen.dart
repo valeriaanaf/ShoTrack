@@ -284,7 +284,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 20),
                           MorphButton(
                             state: _state,
-                            label: 'Masuk ke Kasir',
+                            label: 'Masuk',
                             ikon: Icons.arrow_forward,
                             onPressed: _masuk,
                           ),

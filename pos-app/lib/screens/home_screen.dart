@@ -56,13 +56,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final Widget isi;
     if (_tab == 0) {
       isi = _Beranda(
-        onLaporan: () => setState(() => _tab = 1),
-        onKelola: () => setState(() => _tab = 2),
+        onLaporan: () => setState(() => _tab = 2), // admin: tab Laporan
+        onKelola: () => setState(() => _tab = 3), // admin: tab Kelola Data
       );
     } else if (admin) {
-      isi = _tab == 1 ? const ReportScreen() : const AdminScreen();
+      // Admin: 1 = Riwayat, 2 = Laporan, 3 = Kelola Data
+      isi = switch (_tab) {
+        1 => const HistoryScreen(),
+        2 => const ReportScreen(),
+        _ => const AdminScreen(),
+      };
     } else {
-      isi = const HistoryScreen();
+      isi = const HistoryScreen(); // kasir: tab 1 = Riwayat
     }
     return Scaffold(
       body: SafeArea(
