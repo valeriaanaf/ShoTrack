@@ -465,3 +465,53 @@ class FlipGrid<T> extends StatelessWidget {
     },
   );
 }
+
+/// ANGKA GESER: angka bulat bergeser vertikal saat berubah.
+/// Bertambah: angka baru naik dari bawah. Berkurang: turun dari atas.
+class SlideNumber extends StatefulWidget {
+  final int value;
+  final TextStyle style;
+  const SlideNumber(this.value, {super.key, required this.style});
+
+  @override
+  State<SlideNumber> createState() => _SlideNumberState();
+}
+
+class _SlideNumberState extends State<SlideNumber> {
+  int _arah = 1; // 1 = naik (bertambah), -1 = turun (berkurang)
+
+  @override
+  void didUpdateWidget(covariant SlideNumber old) {
+    super.didUpdateWidget(old);
+    // Tentukan arah geser dari perbandingan nilai lama dan baru
+    if (widget.value != old.value) _arah = widget.value > old.value ? 1 : -1;
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: AppMotion.angka,
+    transitionBuilder: (child, anim) {
+      final masuk = child.key == ValueKey(widget.value); // angka baru?
+      // Angka baru datang dari arah _arah, angka lama pergi ke arah sebaliknya
+      final dy = (masuk ? 1 : -1) * _arah * 0.6;
+      return FadeTransition(
+        opacity: anim,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset(0, dy),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+          child: child,
+        ),
+      );
+    },
+    child: Text(
+      '${widget.value}',
+      key: ValueKey(widget.value),
+      // Angka berlebar sama agar tidak bergoyang
+      style: widget.style.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    ),
+  );
+}

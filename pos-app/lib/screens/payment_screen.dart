@@ -638,7 +638,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       children: [
                         for (final p in previous)
                           Positioned(top: 0, left: 0, right: 0, child: p),
-                        if (current != null) current,
+                        ?current,
                       ],
                     ),
                     transitionBuilder: (child, anim) {

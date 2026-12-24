@@ -9,6 +9,7 @@ import '../providers/catalog_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 import 'order_detail_screen.dart';
+import '../widgets/error_retry.dart';
 
 /// Layar Transaksi: pilih menu. Tombol Bayar Sekarang tumbuh jadi Detail Pesanan.
 class TransactionScreen extends StatefulWidget {
@@ -26,13 +27,20 @@ class _TransactionScreenState extends State<TransactionScreen> {
   void initState() {
     super.initState();
     // Kosongkan keranjang, lalu muat menu dari server
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final catalog = context.read<CatalogProvider>();
-      final cart = context.read<CartProvider>();
-      cart.reset;
-      await catalog.load();
-      cart.setTax(catalog.taxPercent);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CartProvider>().reset();
+      _muat();
     });
+  }
+
+  /// Memuat menu dari server lalu mengisi persen pajak keranjang.
+  /// Dipakai juga oleh tombol "Coba lagi".
+  Future<void> _muat() async {
+    final catalog = context.read<CatalogProvider>();
+    final cart = context.read<CartProvider>();
+    await catalog.load();
+    if (!mounted) return;
+    cart.setTax(catalog.taxPercent); // pajak dari pengaturan outlet
   }
 
   /// Ikon pengganti gambar menu, berdasarkan nama kategori.
@@ -60,19 +68,32 @@ class _TransactionScreenState extends State<TransactionScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF3D6473),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: RollingText(
-                    '${cart.jumlahItem} Item',
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
-                  ),
+                // Baris atas: label "Total Pesanan", lalu chip jumlah item di kanannya
+                Row(
+                  children: [
+                    const Text(
+                      'Total Pesanan',
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF3D6473),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: RollingText(
+                        '${cart.jumlahItem} Item',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 RollingText(
@@ -125,10 +146,6 @@ class _TransactionScreenState extends State<TransactionScreen> {
     final catalog = context.watch<CatalogProvider>();
     final cart = context.watch<CartProvider>();
     final nama = context.watch<AuthProvider>().user?['name'] ?? '';
-    final daftar = catalog.products
-        .where((p) => _kategori == null || p.categoryId == _kategori)
-        .where((p) => p.name.toLowerCase().contains(_cari.toLowerCase()))
-        .toList();
 
     return Scaffold(
       body: SafeArea(
@@ -193,18 +210,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
                   child: catalog.loading
                       ? const Center(child: CircularProgressIndicator())
                       : catalog.error != null
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(catalog.error!),
-                              TextButton(
-                                onPressed: catalog.load,
-                                child: const Text('Coba lagi'),
-                              ),
-                            ],
-                          ),
-                        )
+                      ? ErrorRetry(pesan: catalog.error!, onRetry: _muat)
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                           children: [
@@ -218,11 +224,18 @@ class _TransactionScreenState extends State<TransactionScreen> {
                                     Icons.search,
                                     size: 20,
                                   ),
-                                  isDense: true,
-                                  fillColor: Colors.white,
+                                  // Garis tipis 1px abu saat tidak fokus; navy saat fokus
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(99),
-                                    borderSide: BorderSide.none,
+                                    borderSide: const BorderSide(
+                                      color: AppColors.line,
+                                    ),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(99),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.line,
+                                    ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(99),
@@ -257,29 +270,21 @@ class _TransactionScreenState extends State<TransactionScreen> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            // Ganti kategori: grid lama memudar, grid baru mengalir masuk
-                            AnimatedSwitcher(
-                              duration: AppMotion.masuk,
-                              reverseDuration: AppMotion.keluar,
-                              child: GridView.builder(
-                                key: ValueKey(_kategori),
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: daftar.length,
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
-                                      mainAxisSpacing: 12,
-                                      crossAxisSpacing: 12,
-                                      childAspectRatio: 0.78,
-                                    ),
-                                itemBuilder: (_, i) => Reveal(
-                                  key: ValueKey(daftar[i].id),
-                                  index: i,
-                                  child: _MenuCard(
-                                    daftar[i],
-                                    _ikon(daftar[i].categoryId, catalog),
+                            // Grid menu: item yang lolos filter meluncur ke slot baru
+                            FlipGrid<Product>(
+                              semua: catalog.products,
+                              tampil: (p) =>
+                                  (_kategori == null ||
+                                      p.categoryId == _kategori) &&
+                                  p.name.toLowerCase().contains(
+                                    _cari.toLowerCase(),
                                   ),
+                              kunci: (p) => p.id,
+                              bangun: (p, i) => Reveal(
+                                index: i,
+                                child: _MenuCard(
+                                  p,
+                                  _ikon(p.categoryId, catalog),
                                 ),
                               ),
                             ),
@@ -389,6 +394,7 @@ class _MenuCard extends StatelessWidget {
                           fit: BoxFit.cover,
                           // Gambar gagal dimuat: kembali ke ikon kategori
                           errorBuilder: (_, _, _) => _ikonKategori,
+                          cacheWidth: 400,
                         ),
                 ),
                 if (p.trackStock)
@@ -436,8 +442,8 @@ class _MenuCard extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             _bulat(Icons.remove, () => cart.kurang(p)),
-                            RollingText(
-                              '$qty',
+                            SlideNumber(
+                              qty,
                               style: AppText.title.copyWith(fontSize: 15),
                             ),
                             _bulat(Icons.add, () => cart.tambah(p)),

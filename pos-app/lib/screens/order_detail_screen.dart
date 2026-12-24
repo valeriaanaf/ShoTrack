@@ -149,31 +149,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  /// Satu pilihan diskon: navy kalau dipilih.
-  Widget _pilihDiskon(String judul, bool aktif, VoidCallback onTap) =>
-      SpringTap(
-        child: GestureDetector(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: AppMotion.masuk,
-            curve: AppMotion.kurvaMasuk,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: aktif ? AppColors.navy : AppColors.field,
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Text(
-              judul,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: aktif ? Colors.white : AppColors.text,
-              ),
-            ),
-          ),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
@@ -383,22 +358,33 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _label('Diskon'),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _pilihDiskon(
-                              'Tanpa diskon',
-                              cart.discount == null,
-                              () => cart.setDiscount(null),
+                        // Dropdown diskon: 0 = tanpa diskon, selain itu = id diskon
+                        DropdownButtonFormField<int>(
+                          initialValue: cart.discount?.id ?? 0,
+                          isExpanded: true,
+                          borderRadius: BorderRadius.circular(16),
+                          dropdownColor: Colors.white,
+                          items: [
+                            const DropdownMenuItem(
+                              value: 0,
+                              child: Text('Tanpa diskon'),
                             ),
                             for (final d in katalog.discounts)
-                              _pilihDiskon(
-                                '${d.name} · ${d.type == 'persen' ? '${d.value.toStringAsFixed(0)}%' : rupiah(d.value)}',
-                                cart.discount?.id == d.id,
-                                () => cart.setDiscount(d),
+                              DropdownMenuItem(
+                                value: d.id,
+                                child: Text(
+                                  '${d.name} · ${d.type == 'persen' ? '${d.value.toStringAsFixed(0)}%' : rupiah(d.value)}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                           ],
+                          onChanged: (id) => cart.setDiscount(
+                            id == null || id == 0
+                                ? null
+                                : katalog.discounts.firstWhere(
+                                    (d) => d.id == id,
+                                  ),
+                          ),
                         ),
                       ],
                     ),
