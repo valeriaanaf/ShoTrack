@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:typed_data';
+
 import '../core/api_helper.dart';
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';
@@ -410,6 +412,98 @@ class _DaftarAdminState extends State<DaftarAdmin> {
           child: isi,
         ),
       ),
+    );
+  }
+}
+
+/// Kotak pratinjau gambar + tombol Pilih/Ganti (+ Hapus kalau onHapus diisi).
+/// Prioritas tampil: bytes (baru dipilih) lalu url (tersimpan di server) lalu ikon.
+class PratinjauGambar extends StatelessWidget {
+  final Uint8List? bytes;
+  final String? url;
+  final bool sibuk; // true = spinner, tombol nonaktif
+  final VoidCallback onPilih;
+  final VoidCallback? onHapus;
+  final IconData ikon; // pengganti saat belum ada gambar
+  final double tinggi;
+  final BoxFit fit;
+
+  const PratinjauGambar({
+    super.key,
+    this.bytes,
+    this.url,
+    this.sibuk = false,
+    required this.onPilih,
+    this.onHapus,
+    this.ikon = Icons.image_outlined,
+    this.tinggi = 140,
+    this.fit = BoxFit.cover,
+  });
+
+  bool get _ada => bytes != null || url != null;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = Center(
+      child: Icon(ikon, size: 40, color: const Color(0x801B4353)),
+    );
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            height: tinggi,
+            width: double.infinity,
+            color: AppColors.field,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (bytes != null)
+                  Image.memory(bytes!, fit: fit)
+                else if (url != null)
+                  Image.network(
+                    url!,
+                    fit: fit,
+                    errorBuilder: (_, _, _) => placeholder,
+                  )
+                else
+                  placeholder,
+                // Selubung putih + spinner saat mengunggah/menghapus
+                if (sibuk)
+                  Container(
+                    color: Colors.white70,
+                    child: const Center(child: CircularProgressIndicator()),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: sibuk ? null : onPilih,
+                icon: const Icon(Icons.upload_outlined, size: 18),
+                label: Text(_ada ? 'Ganti Gambar' : 'Pilih Gambar'),
+                style: OutlinedButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  foregroundColor: AppColors.navy,
+                  side: const BorderSide(color: AppColors.line),
+                ),
+              ),
+            ),
+            if (_ada && onHapus != null)
+              TextButton(
+                onPressed: sibuk ? null : onHapus,
+                child: const Text(
+                  'Hapus',
+                  style: TextStyle(color: AppColors.error),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

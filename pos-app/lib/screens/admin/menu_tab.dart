@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_helper.dart';
@@ -6,11 +7,11 @@ import '../../theme/app_theme.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../widgets/app_dialog.dart';
 
-/// Tab Menu: semua menu (termasuk nonaktif); tambah, ubah, hapus.
+/// Tab Menu: semua menu (termasuk nonaktif); tambah, ubah, hapus, gambar.
 class MenuTab extends StatelessWidget {
   const MenuTab({super.key});
 
-  /// Gambar kecil menu, atau ikon kalau belum ada gambar.
+  /// Gambar kecil menu di kartu daftar, atau ikon kalau belum ada gambar.
   Widget _gambar(Map<String, dynamic> m) {
     final ikon = Container(
       color: AppColors.peach,
@@ -44,7 +45,6 @@ class MenuTab extends StatelessWidget {
       toastHasil(context, 'Belum ada kategori.', false);
       return;
     }
-    // Controller tidak di-dispose: sheet masih beranimasi saat Future selesai
     final code = TextEditingController(text: '${item?['code'] ?? ''}');
     final name = TextEditingController(text: '${item?['name'] ?? ''}');
     final price = TextEditingController(
@@ -58,11 +58,85 @@ class MenuTab extends StatelessWidget {
     bool track = item?['track_stock'] ?? false;
     bool aktif = item?['is_active'] ?? true;
 
+    // Keadaan gambar di dalam form
+    PlatformFile? lokal; // file yang baru dipilih
+    String? url = item?['image_url']; // gambar tersimpan di server
+    bool sibuk = false; // sedang mengunggah/menghapus gambar
+
+    /// Pilih gambar. Mode Ubah: langsung diunggah. Mode Tambah: ditahan dulu,
+    /// diunggah setelah menu tersimpan (id menu baru baru ada dari server).
+    Future<void> pilih(void Function(VoidCallback) setS) async {
+      final (f, err) = await pilihGambar();
+      if (err != null) {
+        if (context.mounted) toastHasil(context, err, false);
+        return;
+      }
+      if (f == null) return; // dibatalkan
+      if (item == null) {
+        setS(() => lokal = f);
+        return;
+      }
+      setS(() => sibuk = true);
+      final (pesan, ok) = await kirimFile(
+        '/products/${item['id']}/image',
+        'image',
+        f,
+      );
+      setS(() {
+        sibuk = false;
+        if (ok) {
+          lokal = f; // tampilkan gambar baru langsung
+          url = null;
+        }
+      });
+      if (context.mounted) toastHasil(context, pesan, ok);
+    }
+
+    /// Hapus gambar (hanya mode Ubah): dialog, lalu DELETE ke server.
+    Future<void> hapusGambar(void Function(VoidCallback) setS) async {
+      final yakin = await tampilDialog(
+        context,
+        ikon: Icons.delete_outline,
+        ikonWarna: AppColors.error,
+        ikonLatar: AppColors.errorBg,
+        judul: 'Hapus gambar?',
+        pesan: 'Menu akan memakai ikon kategori.',
+        tombol: 'Ya, Hapus',
+        tombolBatal: 'Batal',
+      );
+      if (yakin != true) return;
+      setS(() => sibuk = true);
+      final (pesan, ok) = await kirimData(
+        'DELETE',
+        '/products/${item!['id']}/image',
+        {},
+      );
+      setS(() {
+        sibuk = false;
+        if (ok) {
+          lokal = null;
+          url = null;
+        }
+      });
+      if (context.mounted) toastHasil(context, pesan, ok);
+    }
+
     final pesan = await tampilSheet(
       context,
       judul: item == null ? 'Tambah Menu' : 'Ubah Menu',
       teksHapus: 'Hapus Menu',
       isi: (setS) => [
+        labelKolom('Gambar Menu'),
+        PratinjauGambar(
+          bytes: lokal?.bytes,
+          url: url,
+          sibuk: sibuk,
+          ikon: Icons.local_cafe_outlined,
+          onPilih: () => pilih(setS),
+          // Hapus gambar hanya di mode Ubah
+          onHapus: item == null ? null : () => hapusGambar(setS),
+        ),
+        const SizedBox(height: 14),
         kolomTeks(code, 'Kode Menu'),
         kolomTeks(name, 'Nama Menu'),
         labelKolom('Kategori'),
@@ -93,21 +167,38 @@ class MenuTab extends StatelessWidget {
         const SizedBox(height: 12),
       ],
       // Simpan: POST (tambah) atau PUT (ubah)
-      onSimpan: () => kirimData(
-        item == null ? 'POST' : 'PUT',
-        item == null ? '/products' : '/products/${item['id']}',
-        {
-          'category_id': idKat,
-          'code': code.text.trim(),
-          'name': name.text.trim(),
-          'price': angka(price.text),
-          'track_stock': track,
-          'stock': track ? (int.tryParse(stock.text) ?? 0) : 0,
-          'min_stock': track ? (int.tryParse(minStock.text) ?? 0) : 0,
-          'is_active': aktif,
-        },
-      ),
-      // Hapus: hanya di mode ubah; server menolak (409) kalau sudah terjual
+      onSimpan: () async {
+        final (pesan, ok, id) = await kirimDataId(
+          item == null ? 'POST' : 'PUT',
+          item == null ? '/products' : '/products/${item['id']}',
+          {
+            'category_id': idKat,
+            'code': code.text.trim(),
+            'name': name.text.trim(),
+            'price': angka(price.text),
+            'track_stock': track,
+            'stock': track ? (int.tryParse(stock.text) ?? 0) : 0,
+            'min_stock': track ? (int.tryParse(minStock.text) ?? 0) : 0,
+            'is_active': aktif,
+          },
+        );
+        // Menu baru + gambar terpilih: unggah sekarang (id sudah ada)
+        if (ok && item == null && lokal != null && id != null) {
+          final (p2, ok2) = await kirimFile(
+            '/products/$id/image',
+            'image',
+            lokal!,
+          );
+          if (!ok2) {
+            return (
+              '$pesan Gambar gagal diunggah ($p2). Unggah ulang lewat Ubah.',
+              true,
+            );
+          }
+        }
+        return (pesan, ok);
+      },
+      // Hapus menu: hanya mode Ubah; server menolak (409) kalau sudah terjual
       onHapus: item == null
           ? null
           : () async {

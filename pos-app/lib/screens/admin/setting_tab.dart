@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:typed_data';
+
+import '../../theme/app_theme.dart';
 import '../../core/api_client.dart';
 import '../../core/api_helper.dart';
 import '../../theme/motion.dart';
@@ -30,6 +33,9 @@ class _SettingTabState extends State<SettingTab> {
   MorphState _morph = MorphState.diam;
   bool _loading = true;
   String? _error;
+  String? _qrisUrl; // alamat gambar QRIS tersimpan di server
+  Uint8List? _qrisBytes; // QRIS yang baru diunggah (langsung ditampilkan)
+  bool _qrisSibuk = false; // sedang mengunggah
 
   @override
   void initState() {
@@ -63,6 +69,7 @@ class _SettingTabState extends State<SettingTab> {
         _c['tax_percent']!.text = t == null
             ? ''
             : (t % 1 == 0 ? t.toStringAsFixed(0) : '$t');
+        _qrisUrl = s['qris_url'] as String?; // null = belum diunggah
       } else {
         err = 'Gagal memuat pengaturan.';
       }
@@ -95,6 +102,25 @@ class _SettingTabState extends State<SettingTab> {
       if (!mounted) return;
     }
     setState(() => _morph = MorphState.diam);
+    toastHasil(context, pesan, ok);
+  }
+
+  /// Pilih gambar QRIS lalu langsung diunggah (POST /settings/qris).
+  Future<void> _unggahQris() async {
+    final (f, err) = await pilihGambar();
+    if (!mounted) return;
+    if (err != null) {
+      toastHasil(context, err, false);
+      return;
+    }
+    if (f == null) return; // dibatalkan
+    setState(() => _qrisSibuk = true);
+    final (pesan, ok) = await kirimFile('/settings/qris', 'qris', f);
+    if (!mounted) return;
+    setState(() {
+      _qrisSibuk = false;
+      if (ok) _qrisBytes = f.bytes; // tampilkan QRIS baru langsung
+    });
     toastHasil(context, pesan, ok);
   }
 
@@ -133,6 +159,43 @@ class _SettingTabState extends State<SettingTab> {
                 state: _morph,
                 label: 'Simpan Pengaturan',
                 onPressed: _simpan,
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Kartu QRIS: pratinjau + unggah/ganti (langsung terunggah)
+            Reveal(
+              index: 2,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'QRIS Pembayaran',
+                        style: AppText.title.copyWith(fontSize: 16),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Gambar ini tampil di layar pembayaran QRIS kasir.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSoft,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      PratinjauGambar(
+                        bytes: _qrisBytes,
+                        url: _qrisUrl,
+                        sibuk: _qrisSibuk,
+                        ikon: Icons.qr_code_2,
+                        tinggi: 220,
+                        fit: BoxFit.contain, // QRIS tidak boleh terpotong
+                        onPilih: _unggahQris,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
