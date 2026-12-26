@@ -37,6 +37,8 @@ class ReportController extends Controller
             'total_discount'    => (float) (clone $q)->sum('discount_amount'),
             'total_tax'         => (float) (clone $q)->sum('tax_amount'),
             'total_income' => (float) (clone $q)->sum('total') - (float) (clone $q)->sum('tax_amount'),
+            'cash_total'  => (float) (clone $q)->where('payment_method', 'tunai')->sum('total'),
+            'qris_total'  => (float) (clone $q)->where('payment_method', 'qris')->sum('total'),
             'transactions'      => (clone $q)->with('user:id,name')->latest('id')->get(),
         ]);
     }

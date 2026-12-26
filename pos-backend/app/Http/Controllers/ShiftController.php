@@ -9,8 +9,7 @@ use Illuminate\Http\Request;
 class ShiftController extends Controller
 {
     /**
-     * Mencari shift yang masih aktif milik pengguna yang login.
-     * Shift aktif = kolom closed_at masih kosong (NULL).
+     * Shift aktif milik pengguna login (closed_at masih NULL).
      */
     private function aktif(Request $request): ?Shift
     {
@@ -21,8 +20,23 @@ class ShiftController extends Controller
     }
 
     /**
+     * Penjualan shift dipisah per metode. Hanya tunai yang masuk laci kas,
+     * QRIS masuk rekening sehingga tidak dihitung di kas seharusnya.
+     * Mengembalikan [tunai, qris].
+     */
+    private function penjualan(Shift $shift): array
+    {
+        $per = Transaction::where('shift_id', $shift->id)
+            ->selectRaw('payment_method, SUM(total) as jumlah')
+            ->groupBy('payment_method')
+            ->pluck('jumlah', 'payment_method');
+
+        return [(float) ($per['tunai'] ?? 0), (float) ($per['qris'] ?? 0)];
+    }
+
+    /**
      * Endpoint shift saat ini — Admin & Kasir
-     * Dipakai form Tutup Shift: kas awal, penjualan, dan kas seharusnya.
+     * Dipakai form Tutup Shift: kas awal, penjualan tunai/QRIS, kas seharusnya.
      */
     public function current(Request $request)
     {
@@ -32,33 +46,35 @@ class ShiftController extends Controller
             return response()->json(['message' => 'Belum ada shift yang dibuka.', 'shift' => null]);
         }
 
-        // Total penjualan selama shift ini berjalan
-        $penjualan = (float) Transaction::where('shift_id', $shift->id)->sum('total');
+        [$tunai, $qris] = $this->penjualan($shift);
 
         return response()->json([
             'shift'         => $shift,
-            'cash_sales'    => $penjualan,
-            'expected_cash' => (float) $shift->opening_cash + $penjualan, // kas awal + penjualan
+            'cash_sales'    => $tunai,
+            'qris_sales'    => $qris,
+            'expected_cash' => (float) $shift->opening_cash + $tunai,
+            'elapsed_minutes' => $shift->menitBerjalan(),
+            'warn_hours'      => Shift::PERINGATAN_JAM,
+            'block_hours'     => Shift::BLOKIR_JAM,
         ]);
     }
 
     /**
      * Endpoint buka shift — Admin & Kasir
-     * Satu pengguna hanya boleh punya satu shift aktif.
      */
     public function open(Request $request)
     {
         $data = $request->validate(['opening_cash' => 'required|numeric|min:0']);
 
-        // 409 = Conflict: masih ada shift yang belum ditutup
+        // 409 = masih ada shift yang belum ditutup
         if ($this->aktif($request)) {
             return response()->json(['message' => 'Masih ada shift yang belum ditutup.'], 409);
         }
 
         $shift = Shift::create([
-            'user_id'       => $request->user()->id,
-            'opened_at'     => now(),
-            'opening_cash'  => $data['opening_cash'],
+            'user_id'      => $request->user()->id,
+            'opened_at'    => now(),
+            'opening_cash' => $data['opening_cash'],
         ]);
 
         return response()->json([
@@ -70,11 +86,14 @@ class ShiftController extends Controller
 
     /**
      * Endpoint tutup shift — Admin & Kasir
-     * Selisih = kas akhir (hitungan fisik) - kas seharusnya.
+     * Selisih = kas akhir (hitungan fisik) - kas seharusnya (tunai saja).
      */
     public function close(Request $request)
     {
-        $data = $request->validate(['closing_cash' => 'required|numeric|min:0']);
+        $data = $request->validate([
+            'closing_cash' => 'required|numeric|min:0',
+            'note'         => 'nullable|string|max:255', // catatan penutupan
+        ]);
 
         $shift = $this->aktif($request);
 
@@ -82,20 +101,22 @@ class ShiftController extends Controller
             return response()->json(['message' => 'Tidak ada shift yang aktif.'], 422);
         }
 
-        $penjualan = (float) Transaction::where('shift_id', $shift->id)->sum('total');
-        $seharusnya = (float) $shift->opening_cash + $penjualan;
+        [$tunai, $qris] = $this->penjualan($shift);
+        $seharusnya = (float) $shift->opening_cash + $tunai;
 
         $shift->update([
-            'closed_at'     => now(), // mengisi closed_at = shift dianggap selesai
+            'closed_at'     => now(),
             'closing_cash'  => $data['closing_cash'],
             'expected_cash' => $seharusnya,
-            'difference'    => $data['closing_cash'] - $seharusnya, // negatif = kurang, positif = lebih
+            'difference'    => $data['closing_cash'] - $seharusnya, // negatif = kurang
+            'note'          => $data['note'] ?? null,
         ]);
 
         return response()->json([
-            'message'       => "Shift {$request->user()->name} berhasil ditutup.",
-            'cash_sales'    => $penjualan,
-            'data'          => $shift,
+            'message'    => "Shift {$request->user()->name} berhasil ditutup.",
+            'cash_sales' => $tunai,
+            'qris_sales' => $qris,
+            'data'       => $shift,
         ]);
     }
 }

@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('wifi_name', 50)->nullable();
             $table->string('wifi_password', 50)->nullable();
             $table->decimal('tax_percent', 5, 2)->nullable();
+            $table->string('qris_image', 255)->nullable(); 
             $table->string('receipt_footer', 150)->nullable();
             $table->timestamps();
         });
