@@ -2,6 +2,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'dart:async';
+
 import '../core/api_client.dart';
 import '../core/format.dart';
 import '../models/models.dart' show Product;
@@ -29,24 +31,92 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  Timer? _timer;
+  bool _dialogTampil = false;
+  bool _blokirSudah = false;
 
   @override
   void initState() {
     super.initState();
     // Muat data setelah layar pertama selesai dibangun
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       context.read<CatalogProvider>().load();
       if (!context.read<AuthProvider>().isAdmin) {
-        context.read<ShiftProvider>().load();
+        await context.read<ShiftProvider>().load();
+        _cekDurasi(); // popup kalau shift sudah 12/13 jam
       }
     });
+    // Lewat batas saat aplikasi terbuka: dicek tiap 5 menit
+    _timer = Timer.periodic(const Duration(minutes: 5), (_) => _cekDurasi());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   /// Kembali dari transaksi / buka shift: segarkan stok dan status shift.
-  void _setelahKembali() {
+  Future<void> _setelahKembali() async {
     if (!mounted) return;
     context.read<CatalogProvider>().load();
-    context.read<ShiftProvider>().load();
+    await context.read<ShiftProvider>().load();
+    _cekDurasi();
+  }
+
+  /// Membuka layar Tutup Shift, lalu menyegarkan data saat kembali.
+  void _tutupShift() {
+    Navigator.push(
+      context,
+      AppRoute(const CloseShiftScreen()),
+    ).then((_) => _setelahKembali());
+  }
+
+  /// Cek lama shift (khusus kasir): 12 jam = tanya, 13 jam = blokir.
+  Future<void> _cekDurasi() async {
+    if (!mounted || _dialogTampil) return;
+    if (context.read<AuthProvider>().isAdmin) return;
+    final s = context.read<ShiftProvider>();
+    if (!s.terblokir) _blokirSudah = false; // shift sudah normal / berganti
+    if (s.terblokir) {
+      if (_blokirSudah) return; // sudah diberi tahu, jangan ulang tiap 5 menit
+      _blokirSudah = true;
+      await _dialogBlokir();
+    } else if (s.perluTanya) {
+      _dialogTampil = true;
+      final masih = await tampilDialog(
+        context,
+        ikon: Icons.schedule_rounded,
+        judul: 'Shift masih sama?',
+        pesan:
+            'Shift sudah berjalan lebih dari ${s.jamPeringatan.toStringAsFixed(0)} jam. Lanjutkan atau tutup shift sekarang?',
+        tombol: 'Ya, Masih Sama',
+        tombolBatal: 'Tutup Shift',
+        bisaDitutup: false,
+      );
+      _dialogTampil = false;
+      if (!mounted) return;
+      if (masih == true) s.jawabMasihSama(); // tidak ditanya lagi
+      if (masih == false) _tutupShift();
+    }
+  }
+
+  /// Dialog shift terlalu lama (13 jam): arahkan ke Tutup Shift.
+  Future<void> _dialogBlokir() async {
+    if (_dialogTampil) return;
+    _dialogTampil = true;
+    final tutup = await tampilDialog(
+      context,
+      ikon: Icons.timer_off_outlined,
+      ikonWarna: AppColors.error,
+      ikonLatar: AppColors.errorBg,
+      judul: 'Shift terlalu lama',
+      pesan: 'Shift sudah berjalan lebih dari 13 jam. Tutup shift dan buka shift baru untuk melanjutkan transaksi.',
+      tombol: 'Tutup Shift',
+      tombolBatal: 'Nanti',
+    );
+    _dialogTampil = false;
+    if (tutup == true && mounted) _tutupShift();
   }
 
   @override
@@ -87,6 +157,11 @@ class _HomeScreenState extends State<HomeScreen> {
         plusBuka: (_) =>
             shift.aktif ? const TransactionScreen() : const OpenShiftScreen(),
         onPlusClosed: _setelahKembali,
+        plusTahan: () {
+          if (!context.read<ShiftProvider>().terblokir) return false;
+          _dialogBlokir();
+          return true;
+        },
       ),
     );
   }

@@ -10,6 +10,31 @@ class ShiftProvider extends ChangeNotifier {
   double expectedCash = 0; // kas seharusnya = kas awal + penjualan tunai
   bool loading = false;
   Map<String, dynamic>? hasilTutup; // hasil penutupan terakhir (pesan, selisih)
+  double menitServer = 0;
+  DateTime? _dimuatPada;
+  double jamPeringatan = 12, jamBlokir = 13;
+  int? _idDijawab;
+
+  // Lama shift (jam) = lama menurut server + waktu berlalu sejak dimuat
+  double get jam => shift == null || _dimuatPada == null
+      ? 0
+      : (menitServer + DateTime.now().difference(_dimuatPada!).inMinutes) / 60;
+
+  // sudah melewati batas blokir: transaksi tidak diperbolehkan
+  bool get terblokir => aktif && jam >= jamBlokir;
+
+  // antara batas peringatan dan blokir, dan belum dijawab "masih sama"
+  bool get perluTanya =>
+      aktif &&
+      jam >= jamPeringatan &&
+      jam < jamBlokir &&
+      _idDijawab != shift!['id'];
+
+  // KAsir menjawab "Ya, masih sama": tidak ditanya lagi untuk shift ini
+  void jawabMasihSama() {
+    _idDijawab = shift?['id'];
+    notifyListeners();
+  }
 
   bool get aktif => shift != null;
   double get openingCash => double.tryParse('${shift?['opening_cash']}') ?? 0;
@@ -28,11 +53,17 @@ class ShiftProvider extends ChangeNotifier {
         cashSales = (res.data['cash_sales'] as num).toDouble();
         qrisSales = (res.data['qris_sales'] as num).toDouble();
         expectedCash = (res.data['expected_cash'] as num).toDouble();
+        menitServer = (res.data['elapsed_minutes'] as num?)?.toDouble() ?? 0;
+        jamPeringatan = (res.data['warn_hours'] as num?)?.toDouble() ?? 12;
+        jamBlokir = (res.data['block_hours'] as num?)?.toDouble() ?? 13;
+        _dimuatPada = DateTime.now();
       } else {
         shift = null;
         cashSales = 0;
         qrisSales = 0;
         expectedCash = 0;
+        menitServer = 0;
+        _dimuatPada = null;
       }
     } catch (_) {
       shift = null;

@@ -1,8 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'dart:typed_data';
-
 import '../core/api_helper.dart';
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';

@@ -56,6 +56,8 @@ class TransactionController extends Controller
 
             if (! $shift) {
                 $this->gagal('Buka shift terlebih dahulu.');
+            } if ($shift->terblokir()) {
+                $this->gagal('Shift sudah berjalan lebih dari ' . Shift::BLOKIR_JAM . ' jam. Tutup shift dan buka shift baru.');
             }
 
             // 3. Gabungkan baris menu yang sama

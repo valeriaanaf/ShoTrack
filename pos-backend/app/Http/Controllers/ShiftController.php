@@ -52,7 +52,10 @@ class ShiftController extends Controller
             'shift'         => $shift,
             'cash_sales'    => $tunai,
             'qris_sales'    => $qris,
-            'expected_cash' => (float) $shift->opening_cash + $tunai, // kas awal + penjualan tunai
+            'expected_cash' => (float) $shift->opening_cash + $tunai,
+            'elapsed_minutes' => $shift->menitBerjalan(),
+            'warn_hours'      => Shift::PERINGATAN_JAM,
+            'block_hours'     => Shift::BLOKIR_JAM,
         ]);
     }
 

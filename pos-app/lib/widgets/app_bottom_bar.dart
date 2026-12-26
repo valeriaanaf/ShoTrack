@@ -11,6 +11,8 @@ class AppBottomBar extends StatelessWidget {
   final ValueChanged<int> onTap;
   final WidgetBuilder? plusBuka; // layar tujuan tombol + (khusus kasir)
   final VoidCallback? onPlusClosed; // dipanggil saat kembali dari layar tujuan
+  final bool Function()?
+  plusTahan; // true = tombol + ditahan (tidak membuka layar)
 
   const AppBottomBar({
     super.key,
@@ -19,6 +21,7 @@ class AppBottomBar extends StatelessWidget {
     required this.onTap,
     this.plusBuka,
     this.onPlusClosed,
+    this.plusTahan,
   });
 
   /// Satu tab: ikon + titik penanda saat aktif (titik bergeser halus).
@@ -67,7 +70,10 @@ class AppBottomBar extends StatelessWidget {
         onClosed: onPlusClosed,
         buka: plusBuka ?? (_) => const SizedBox.shrink(),
         tutup: (c, open) => InkWell(
-          onTap: open,
+          onTap: () {
+            if (plusTahan?.call() == true) return;
+            open();
+          },
           child: const SizedBox(
             width: 52,
             height: 52,
