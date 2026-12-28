@@ -32,7 +32,7 @@ set /p PGPASSWORD=Password postgres:
 echo.
 "%PSQL%" -U postgres -h 127.0.0.1 -tAc "SELECT 1" >nul 2>nul
 if errorlevel 1 (
-  echo [GAGAL] Tidak bisa terhubung ke PostgreSQL. Periksa password dan pastikan layanan PostgreSQL berjalan (port 5432).
+  echo [GAGAL] Tidak bisa terhubung ke PostgreSQL. Periksa password dan pastikan layanan PostgreSQL berjalan di port 5432.
   pause
   exit /b 1
 )
